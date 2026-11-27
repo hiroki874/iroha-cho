@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { enablePush, hasPushSubscription, syncPushJobs, type Notice, type PushJob } from './push'
 import {
@@ -348,9 +347,39 @@ export default function App() {
                 const next=displayEvents.filter(x=>x.displayDate===e.displayDate && x.id!==e.id && (timeMins(x.displayStart)??0)>start).sort((a,b)=>(timeMins(a.displayStart)??0)-(timeMins(b.displayStart)??0))[0]
                 const isRange = !!e.endDate && e.endDate >= e.date
                 const end=actualEnd ?? (isRange ? 1440 : Math.min(start+60, timeMins(next?.displayStart ?? '') ?? start+60))
-                const duration=Math.max(30,end-start)
+                const duration = Math.max(1, end - start)
+                const heightPx = duration / 60 * 58
+                const isShort = heightPx < 20
+                const isCompact = !isShort && heightPx < 42
                 const timeLabel = `${e.displayStart || (isRange && !e.rangeFirst ? '00:00' : (isRange ? '終日' : '指定なし'))}〜${e.displayEnd || (isRange ? (e.rangeLast ? '終日' : '24:00') : '未設定')}`
-                return <button key={e.id} className={`event-card ${e.parentId?'child-event':''}`} style={{top:`${start/60*58}px`,height:`${duration/60*58}px`,background:e.color}} onClick={()=>setDetailEvent(e)}><b>{e.title}</b><small>{timeLabel}</small></button>
+
+                return (
+                  <button
+                    key={e.id}
+                    className={`event-card ${e.parentId?'child-event':''} ${isShort?'short-event':isCompact?'compact-event':''}`}
+                    style={{
+                      top: `${start / 60 * 58}px`,
+                      height: `${heightPx}px`,
+                      background: isShort ? 'transparent' : e.color
+                    }}
+                    onClick={() => setDetailEvent(e)}
+                  >
+                    {isShort ? (
+                      <>
+                        <span className="event-bar" style={{background:e.color}} />
+                        <span className="event-label">
+                          <b>{e.title}</b>
+                          <small>{timeLabel}</small>
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <b>{e.title}</b>
+                        <small>{timeLabel}</small>
+                      </>
+                    )}
+                  </button>
+                )
               })}
               {selectedDate === todayISO() && (
                 <div className="current-time-line" style={{ top: `${nowMin / 60 * 58}px` }}>
@@ -416,7 +445,7 @@ function TaskModal({initial,onClose,onSave}:{initial:Task|null;onClose:()=>void;
   return <Modal title={initial?'タスクを編集':'タスクを追加'} onClose={onClose}><form onSubmit={e=>{e.preventDefault();if(title.trim())onSave({id:initial?.id??uid(),title:title.trim(),dueDate,dueTime,memo,priority,done:initial?.done??false,createdAt:initial?.createdAt??Date.now(),notices})}}>
     <label>タイトル*<input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="タスク名"/></label>
     <label>期限<input type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)}/></label>
-    <label>時刻（任意）<input type="time" step="900" value={dueTime} onChange={e=>setDueTime(e.target.value)}/></label>
+    <label>時刻（任意）<input type="time" step="60" value={dueTime} onChange={e=>setDueTime(e.target.value)}/></label>
     <label>メモ<textarea rows={3} value={memo} onChange={e=>setMemo(e.target.value)} placeholder="メモ・詳細"/></label>
     <label>優先度<select value={priority?'priority':'normal'} onChange={e=>setPriority(e.target.value==='priority')}><option value="normal">通常</option><option value="priority">優先</option></select></label>
     <NoticeEditor notices={notices} onChange={setNotices}/>
@@ -433,7 +462,7 @@ function TimePicker({value,onChange}:{value:string;onChange:(value:string)=>void
     </select>
     <select aria-label="分" value={minute} disabled={!hour} onChange={e=>onChange(`${hour}:${e.target.value}`)}>
       <option value="">—</option>
-      {['00','15','30','45'].map(m=><option key={m} value={m}>{m}分</option>)}
+      {Array.from({length:60},(_,i)=>String(i).padStart(2,'0')).map(m=><option key={m} value={m}>{m}分</option>)}
     </select>
   </div>
 }

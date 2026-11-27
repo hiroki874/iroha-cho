@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { enablePush, hasPushSubscription, syncPushJobs, type Notice, type PushJob } from './push'
 import {
@@ -226,15 +227,40 @@ export default function App() {
   const normalTasks = useMemo(() => tasks.filter(t => !t.priority && (!t.dueDate || t.dueDate >= todayISO())).sort(sortTasks), [tasks])
   const now = clock
   const nowMin = now.getHours()*60 + now.getMinutes()
-  const todayEvents = displayEvents.filter(e => e.displayDate === todayISO()).sort((a,b) => (timeMins(a.displayStart) ?? 0) - (timeMins(b.displayStart) ?? 0))
+
+  const todayEvents = displayEvents
+    .filter(e => e.displayDate === todayISO())
+    .sort((a,b) => (timeMins(a.displayStart) ?? 0) - (timeMins(b.displayStart) ?? 0))
+
+  // 終了時刻がない予定は、次の予定の開始時刻までを表示上の終了時刻とする。
+  // 複数日予定の途中の日は、その日の終わりまでとする。
+  const getEventEndMinute = (event: DisplayEvent) => {
+    const explicitEnd = timeMins(event.displayEnd)
+    if (explicitEnd !== null) return explicitEnd
+
+    if (event.endDate && event.displayDate < event.endDate) return 1440
+
+    const start = timeMins(event.displayStart) ?? 0
+    const next = todayEvents
+      .filter(other => other.id !== event.id && (timeMins(other.displayStart) ?? 0) > start)
+      .sort((a,b) => (timeMins(a.displayStart) ?? 0) - (timeMins(b.displayStart) ?? 0))[0]
+
+    return next ? (timeMins(next.displayStart) ?? 1440) : 1440
+  }
+
   const activeEvents = todayEvents.filter(e => {
-    const s = timeMins(e.displayStart) ?? 0
-    const end = timeMins(e.displayEnd) ?? 1440
-    return s <= nowMin && nowMin < end
+    const start = timeMins(e.displayStart) ?? 0
+    const end = getEventEndMinute(e)
+    return start <= nowMin && nowMin < end
   })
-  const currentEvent = activeEvents.sort((a,b) => Number(!!b.parentId)-Number(!!a.parentId))[0]
-    ?? todayEvents.filter(e => (timeMins(e.displayStart) ?? 0) <= nowMin).sort((a,b) => (timeMins(b.displayStart) ?? 0)-(timeMins(a.displayStart) ?? 0))[0]
-  const nextEvent = todayEvents.filter(e => (timeMins(e.displayStart) ?? 0) > nowMin).sort((a,b) => (timeMins(a.displayStart) ?? 0)-(timeMins(b.displayStart) ?? 0))[0]
+
+  // 終了済みの予定を「現在の予定」として再採用しない。
+  const currentEvent = [...activeEvents]
+    .sort((a,b) => Number(!!b.parentId) - Number(!!a.parentId))[0]
+
+  const nextEvent = todayEvents
+    .filter(e => (timeMins(e.displayStart) ?? 0) > nowMin)
+    .sort((a,b) => (timeMins(a.displayStart) ?? 0) - (timeMins(b.displayStart) ?? 0))[0]
 
   const openNewEvent = (date = selectedDate) => { setEditingEvent(null); setEventForm(true); setSelectedDate(date) }
   const saveEvent = (ev: EventItem) => {

@@ -51,10 +51,97 @@ h1{margin:0;font-size:22px}
 .hour-row>span{width:42px;font-size:11px;color:#999;transform:translateY(-7px)}
 .hour-line{flex:1;border-top:1px solid #e9e9ec}
 .event-layer{position:absolute;left:54px;right:0;top:0;height:100%;pointer-events:none}
-.event-card{position:absolute;left:0;width:calc(100% - 4px);border:0;border-left:4px solid #7775;border-radius:7px;padding:7px 9px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;overflow:hidden;pointer-events:auto;color:#333}
-.event-card b{font-size:12px}
-.event-card small{font-size:10px;margin-top:3px}
+
+/* 予定バーの基本表示 */
+.event-card{
+  position:absolute;
+  left:0;
+  width:calc(100% - 4px);
+  border:0;
+  border-left:4px solid #7775;
+  border-radius:7px;
+  padding:7px 9px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  text-align:left;
+  overflow:hidden;
+  pointer-events:auto;
+  color:#333;
+}
+.event-card b{
+  font-size:12px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  max-width:100%;
+}
+.event-card small{
+  font-size:10px;
+  margin-top:3px;
+  white-space:nowrap;
+}
+
+/* 少し短い予定：タイトルの右側に時刻 */
+.event-card.compact-event{
+  flex-direction:row;
+  align-items:center;
+  gap:6px;
+  padding:2px 7px;
+  overflow:hidden;
+}
+.event-card.compact-event b{
+  flex:1;
+  min-width:0;
+}
+.event-card.compact-event small{
+  flex-shrink:0;
+  margin-top:0;
+}
+
+/* 超短い予定：タイトルと時刻をバーの上に表示 */
+.event-card.short-event{
+  padding:0;
+  border:0;
+  border-radius:0;
+  overflow:visible;
+  background:transparent!important;
+}
+.event-card.short-event .event-bar{
+  position:absolute;
+  inset:0;
+  border-left:4px solid #7775;
+  border-radius:3px;
+}
+.event-card.short-event .event-label{
+  position:absolute;
+  left:0;
+  bottom:calc(100% + 2px);
+  z-index:4;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  width:max-content;
+  max-width:100%;
+  padding:2px 5px;
+  border:1px solid #e8e8e8;
+  border-radius:5px;
+  background:#fff;
+  box-shadow:0 1px 3px #00000012;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.event-card.short-event .event-label b{
+  max-width:150px;
+}
+.event-card.short-event .event-label small{
+  flex-shrink:0;
+  margin:0;
+}
+
 .child-event{left:34px;width:calc(100% - 38px);z-index:2;border:2px solid #fff}
+.child-event.short-event{border:0}
+
 .month-title{border:0;background:transparent;font-size:20px;font-weight:700}
 .month-title span{font-size:13px;color:#888}
 .month-arrows{display:flex;justify-content:space-between;margin:4px 0}
@@ -109,7 +196,7 @@ h1{margin:0;font-size:22px}
 .modal p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(min-width:600px){.main{padding:24px 24px 100px}.panel{min-height:130px;padding:16px}}
 .memo-editor[contenteditable="true"]{overflow:auto;white-space:pre-wrap;word-break:break-word;cursor:text;color:#222222}
-.memo-editor[contenteditable="true"] *{color:#222222 !important}
+.memo-editor[contenteditable="true"] *{color:#222222!important}
 .memo-editor[contenteditable="true"]:empty:before{content:attr(data-placeholder);color:#aaa;pointer-events:none}
 .memo-editor[contenteditable="true"] p{margin:0}
 .top-actions{display:flex;align-items:center;gap:4px}
@@ -181,8 +268,8 @@ h1{margin:0;font-size:22px}
 
 /* 残り時間 */
 .countdown {
-  color: #d32f2f !important;
-  font-weight: 700 !important;
+  color: #d32f2f!important;
+  font-weight: 700!important;
 }
 
 /* 複数日予定の入力 */
